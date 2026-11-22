@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拆包台</title>
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --surface: #fffdf8;
+      --ink: #1c1916;
+      --muted: #5c564e;
+      --line: #e3d9c8;
+      --accent: #9a3412;
+      --soft: #f6ebe3;
+      --wash: #ebe4d6;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: 0.45; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+    header.top { border-bottom: 1px solid var(--line); padding: 20px 0; }
+    .kicker { font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12px; letter-spacing: 0.14em; color: var(--accent); margin: 0; }
+    .row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+    h1 { font-size: 30px; font-weight: 500; letter-spacing: -0.02em; margin: 4px 0 0; }
+    h2 { font-size: 24px; font-weight: 500; margin: 4px 0 0; }
+    h3 { font-size: 16px; font-weight: 500; margin: 0; }
+    .lead { max-width: 40rem; color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+    nav {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--bg); border-bottom: 1px solid var(--line);
+    }
+    nav .wrap { display: flex; gap: 4px; overflow-x: auto; padding: 0; }
+    nav button {
+      min-height: 44px; flex: 0 0 auto;
+      border: 0; border-bottom: 2px solid transparent;
+      background: transparent; color: var(--muted); padding: 0 12px;
+    }
+    nav button.on { border-bottom-color: var(--accent); color: var(--ink); font-weight: 500; }
+    .dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; background: var(--accent); vertical-align: middle; }
+    main { padding: 24px 0 28px; }
+    footer { color: var(--muted); font-size: 12px; padding-bottom: 36px; }
+    .stack { display: grid; gap: 16px; }
+    .stack-lg { display: grid; gap: 24px; }
+    .card, .choice, .slip, .goal, .station, .opt, .preset, .role, .go {
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    }
+    .guide {
+      margin: 0;
+      padding: 4px 16px 8px 36px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .guide li { margin: 8px 0; font-size: 14px; }
+    .go, .station, .opt, .preset, .role, .choice button, .primary, .linkish {
+      min-height: 44px;
+    }
+    .go { display: flex; gap: 16px; text-align: left; padding: 16px; width: 100%; }
+    .go:hover, .preset:hover, .station:hover, .opt:hover, .role:hover, .choice button:hover { border-color: var(--ink); }
+    .num { font-family: Consolas, monospace; color: var(--accent); }
+    .muted { color: var(--muted); }
+    .small { font-size: 14px; }
+    .primary {
+      background: var(--accent); color: var(--surface); border: 0; padding: 0 16px; font-weight: 500;
+    }
+    .primary:hover { background: var(--ink); }
+    .linkish { background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; padding: 0; }
+    .banner { border: 1px solid var(--accent); background: var(--soft); padding: 12px 16px; font-size: 14px; }
+    .chars { display: flex; flex-wrap: wrap; gap: 4px; }
+    .ch {
+      width: 32px; height: 44px; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line); background: var(--surface);
+      font-family: Consolas, "Microsoft YaHei", monospace; font-size: 14px; padding: 0;
+    }
+    .ch.glue { color: var(--muted); }
+    .ch.on, .ch.anchor { border-color: var(--accent); background: var(--soft); color: var(--ink); }
+    .ch.own { border-color: var(--accent); color: var(--accent); }
+    .roles, .two, .three, .stations, .pair { display: grid; gap: 8px; }
+    .roles, .two { grid-template-columns: 1fr 1fr; }
+    .station.on, .role.on, .opt.on, .choice button.on { border-color: var(--accent); background: var(--soft); }
+    .choice button {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 44px;
+    }
+    .opt.bad { border-color: var(--ink); background: var(--bg); }
+    .opt, .role, .preset, .station, .choice button { text-align: left; padding: 8px 12px; }
+    .mono { font-family: Consolas, "Microsoft YaHei", monospace; }
+    .slip { padding: 16px; }
+    .slip li { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
+    .changed { color: var(--accent); }
+    .cells { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+    .cell {
+      width: 32px; height: 44px; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line); background: var(--surface);
+      font-family: Consolas, monospace; font-size: 14px;
+    }
+    .cell.good { border-color: var(--accent); background: var(--soft); }
+    .cell.bad { border-color: var(--ink); background: var(--wash); }
+    .cell.empty { color: var(--muted); }
+    .choice { padding: 16px; display: grid; gap: 16px; }
+    fieldset { border: 0; margin: 0; padding: 0; }
+    legend { font-size: 14px; font-weight: 500; padding: 0; }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+    .bar { height: 12px; background: var(--wash); margin-top: 4px; }
+    .bar > span { display: block; height: 12px; background: var(--accent); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .big { font-family: Consolas, monospace; font-size: 28px; margin: 0; }
+    .between { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    @media (min-width: 720px) {
+      .three { grid-template-columns: repeat(3, 1fr); }
+      .pair { grid-template-columns: 1fr 1fr; }
+      .stations { grid-template-columns: repeat(6, 1fr); }
+      .slip li { flex-direction: row; gap: 12px; align-items: baseline; }
+      .slip li span:first-child { width: 7rem; flex: none; }
+      .primary.fit { width: auto; }
+    }
+    @media (max-width: 719px) {
+      .primary { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+    var FILE = "ABCDEFGH";
+    var EMPTY = "········";
+    var HALF = "ABCD····";
+    var KEY = "chaibao-pack-v1";
+
+    var cuts = [
+      {
+        raw: "http://127.0.0.1:8765/model",
+        glue: [4, 5, 6, 16],
+        targets: [
+          { role: "scheme", name: "方式", start: 0, end: 4, hint: "方式是最前面的 http，停在冒号前面。" },
+          { role: "host", name: "哪台机器", start: 7, end: 16, hint: "机器是 127.0.0.1。前后的冒号和斜杠不要圈进去。" },
+          { role: "port", name: "哪扇门", start: 17, end: 21, hint: "门是机器后面那几个数字：8765。" },
+          { role: "path", name: "哪份文件", start: 21, end: 27, hint: "文件从斜杠 / 开始，/model 整段都算。" }
+        ],
+        follow: {
+          prompt: "127.0.0.1 这台机器，指的是谁？",
+          options: [
+            { id: "self", text: "就是正在用的这台电脑。数据转到自己身上，不出门", ok: true, why: "这个地址叫回环。模型程序若跑在自己电脑上，找的就是它。" },
+            { id: "web", text: "互联网上的某一台服务器", ok: false, why: "互联网上的机器会有别的地址。127.0.0.1 在谁的电脑上都指自己。" },
+            { id: "door", text: "8765 那扇门", ok: false, why: "8765 才是门。127.0.0.1 回答的是哪一台机器。" }
+          ]
+        }
+      },
+      {
+        raw: "http://10.0.0.8/files/a.bin",
+        glue: [4, 5, 6],
+        targets: [
+          { role: "scheme", name: "方式", start: 0, end: 4, hint: "还是最前面的 http。" },
+          { role: "host", name: "哪台机器", start: 7, end: 15, hint: "机器是 10.0.0.8。斜杠后面已经是文件了。" },
+          { role: "path", name: "哪份文件", start: 15, end: 27, hint: "从第一个斜杠一直到结尾，/files/a.bin 是一份文件。" }
+        ],
+        follow: {
+          prompt: "这条地址没写门牌。连接时用哪一扇门？",
+          options: [
+            { id: "80", text: "80。方式是 http，没写门就用 80", ok: true, why: "没写出来，不是没有。http 默认敲 80 这扇门。" },
+            { id: "443", text: "443。上网都用这个", ok: false, why: "443 是 https 没写门时才用。这里写的是 http。" },
+            { id: "8765", text: "8765。上一题用过", ok: false, why: "8765 只是上一条地址写出来的门。换一条地址，门可以换。" }
+          ]
+        }
+      }
+    ];
+    var roles = [
+      { id: "scheme", name: "方式" },
+      { id: "host", name: "哪台机器" },
+      { id: "port", name: "哪扇门" },
+      { id: "path", name: "哪份文件" }
+    ];
+    var tripSteps = [
+      { station: "下载器", title: "先写清楚要什么", body: "数据不会自己知道去哪。下载器先写下三件事：哪台机器、哪扇门、哪份文件。", lines: ["机器  127.0.0.1", "门    8765", "文件  /model"], bytes: null, disk: null },
+      { station: "TCP", title: "按顺序把这些字送过去", body: "TCP 负责送到、并且按顺序到。少了就再送一次。它不认识「模型」这两个字，也不把字写成文件。", lines: ["机器  127.0.0.1", "门    8765", "文件  /model"], bytes: null, disk: null },
+      { station: "IP", title: "127.0.0.1 不出这台电脑", body: "IP 只负责送到哪一台机器。127.0.0.1 的意思是「就是这台」。字转回本机，不到外面的路由器。", lines: ["机器  127.0.0.1", "不出门"], bytes: null, disk: null },
+      { station: "门后的程序", title: "8765 醒来，按路径拿字节", body: "门决定叫醒哪个程序。程序再看 /model，把八个字节拿出来。路径是程序读的，不是 TCP 读的。", lines: ["文件  /model", "拿出  ABCDEFGH"], bytes: FILE, disk: null },
+      { station: "原路回来", title: "八个字节按顺序到了", body: "TCP 确认 ABCDEFGH 到齐。它们先停在内存里。对方附了一句：整份都在，号码是 200。磁盘上还没有文件。", lines: ["200  整份都在", "字节  ABCDEFGH"], bytes: FILE, disk: null },
+      { station: "写盘", title: "到了，还要自己写成文件", body: "下载器同意这是要的那份，才把八个字节写进磁盘。如果对方说的是「没有」，这些字就不该写。下一节由你改条件，看磁盘变成什么样。", lines: ["磁盘  ABCDEFGH"], bytes: FILE, disk: FILE }
+    ];
+    var diskGoals = [
+      { id: "written", label: "整份写进磁盘" },
+      { id: "contaminated", label: "说明被写进磁盘" },
+      { id: "misplaced", label: "后一半盖住前一半" },
+      { id: "unwritten", label: "字节到了，磁盘没动" }
+    ];
+    var diskPresets = [
+      { name: "整份要来并写上", path: "/model", start: 0, write: "follow" },
+      { name: "要一份没有的，还是写上", path: "/other", start: 0, write: "follow" },
+      { name: "只要后一半，从第 0 格写", path: "/model", start: 4, write: "zero" },
+      { name: "后一半到了，但不写", path: "/model", start: 4, write: "skip" }
+    ];
+    var bars = [
+      { label: "8 MiB · 256 KiB/s", seconds: 32, note: "基准", width: 25 },
+      { label: "8 MiB · 64 KiB/s", seconds: 128, note: "同一份文件，速率降为四分之一", width: 100 },
+      { label: "32 MiB · 256 KiB/s", seconds: 128, note: "同一条速率，文件放大四倍", width: 100 }
+    ];
+
+    function freshCut() {
+      return { n: 0, anchor: null, range: null, locked: {}, hint: "", asking: false, picked: null, solved: false, done: false };
+    }
+    function fresh() {
+      return {
+        tab: "start",
+        progress: { cut: false, trip: false, disk: false, time: false },
+        cut: freshCut(),
+        trip: { step: 0, done: false },
+        disk: { path: "/model", start: 0, write: "follow", seen: {}, result: null },
+        time: { size: 8, rate: 256, unit: "KiB/s", sawBits: false, done: false }
+      };
+    }
+    var state = fresh();
+    try {
+      var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (saved && saved.progress) state.progress = saved.progress;
+    } catch (err) { /* 本机没有进度 */ }
+
+    function save() {
+      localStorage.setItem(KEY, JSON.stringify({ progress: state.progress }));
+    }
+    function mark(key) {
+      if (state.progress[key]) return;
+      state.progress[key] = true;
+      save();
+    }
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        if (c === "&") return "&" + "amp;";
+        if (c === "<") return "&" + "lt;";
+        if (c === ">") return "&" + "gt;";
+        if (c === '"') return "&" + "quot;";
+        return "&" + "#39;";
+      });
+    }
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+    function cutHint(ch, start, end, role) {
+      var exact = null;
+      var wanted = null;
+      for (var i = 0; i < ch.targets.length; i++) {
+        if (ch.targets[i].start === start && ch.targets[i].end === end) exact = ch.targets[i];
+        if (ch.targets[i].role === role) wanted = ch.targets[i];
+      }
+      if (exact && exact.role !== role) return "你圈住的是「" + exact.name + "」。名字选那个。";
+      if (!wanted) return "这条地址里没有写门牌。先把机器和文件圈出来。";
+      var text = ch.raw.slice(start, end);
+      if (text.indexOf("://") >= 0 || text.indexOf(":") >= 0) return "冒号和 :// 是隔开用的，不要圈进任何一段。";
+      return wanted.hint;
+    }
+    function runDownload(path, start, write) {
+      var request = [
+        { label: "要的文件", value: path, changed: path !== "/model" },
+        { label: "机器和门", value: "127.0.0.1:8765", changed: false }
+      ];
+      if (start === 4) request.push({ label: "从第几个字节", value: "4 起，只要后一半", changed: true });
+      if (path === "/other") {
+        var writeIt = write !== "skip";
+        return {
+          verdict: writeIt ? "contaminated" : "withheld",
+          title: writeIt ? "说明被写进了文件" : "没有这份文件，不写是对的",
+          explain: writeIt
+            ? "门没变，程序还是那个。路径改成了 /other，程序说没有，号码是 404。正文 NO-FILE! 是一句说明，不是那份文件。写进去，磁盘就脏了。TCP 没有失败，它只是把这句说明按顺序送来。"
+            : "对方说没有（404）。你没把说明写进磁盘，文件才没坏。字节到了，不等于该写。",
+          request: request,
+          reply: [
+            { label: "对方怎么说", value: "404  没有这份文件", changed: false },
+            { label: "正文", value: "NO-FILE!", changed: false }
+          ],
+          arrived: "NO-FILE!",
+          diskBefore: EMPTY,
+          diskAfter: writeIt ? "NO-FILE!" : EMPTY
+        };
+      }
+      var arrived = FILE.slice(start);
+      var reply = [
+        { label: "对方怎么说", value: start === 0 ? "200  整份都在" : "206  只要了其中一段", changed: false },
+        { label: "正文", value: arrived, changed: false }
+      ];
+      if (start === 4) reply.push({ label: "这段写在哪", value: "从第 4 格到第 7 格，整份共 8 格", changed: false });
+      var diskBefore = start === 0 ? EMPTY : HALF;
+      if (write === "skip") {
+        return {
+          verdict: "unwritten",
+          title: "字节到了，磁盘没动",
+          explain: start === 0
+            ? "ABCDEFGH 已经在内存里。你选择不写，磁盘仍是空的。送到和写成文件，是两件事。"
+            : "后一半 EFGH 到了内存。磁盘还停在 ABCD。不写的话，没人替你把后一半补上。",
+          request: request, reply: reply, arrived: arrived, diskBefore: diskBefore, diskAfter: diskBefore
+        };
+      }
+      if (start === 4 && write === "zero") {
+        return {
+          verdict: "misplaced",
+          title: "字节是对的，位置错了",
+          explain: "送来的 EFGH 没有错。对方说写在第 4 格（206，并标明范围）。你从第 0 格覆盖，ABCD 被抹掉，文件变成 EFGH····。",
+          request: request, reply: reply, arrived: arrived, diskBefore: diskBefore, diskAfter: "EFGH····"
+        };
+      }
+      var disk = diskBefore.split("");
+      for (var i = 0; i < arrived.length; i++) disk[start + i] = arrived.charAt(i);
+      return {
+        verdict: "written",
+        title: "文件写成了",
+        explain: start === 0
+          ? "对面说 200，正文就是整份。从第 0 格写下，磁盘和服务器一样：ABCDEFGH。"
+          : "对面说 206，正文只是后一半。按它说的第 4 格写下，前一半还在。八格凑齐，才是那份文件。",
+        request: request, reply: reply, arrived: arrived, diskBefore: diskBefore, diskAfter: disk.join("")
+      };
+    }
+    function secondsFor(size, rate, unit) {
+      if (unit === "KiB/s") return (size * 1024) / rate;
+      return (size * 1024 * 1024) / ((rate * 1000) / 8);
+    }
+    function cells(text, expect) {
+      var complete = expect && text === expect;
+      var html = '<div class="cells">';
+      for (var i = 0; i < text.length; i++) {
+        var ch = text.charAt(i);
+        var empty = ch === "·";
+        var cls = "cell";
+        if (complete) cls += " good";
+        else if (expect && !empty && expect.charAt(i) !== ch) cls += " bad";
+        if (empty) cls += " empty";
+        html += '<span class="' + cls + '">' + (empty ? "·" : esc(ch)) + "</span>";
+      }
+      return html + "</div>";
+    }
+    function lead(kicker, title, body) {
+      return '<header><p class="kicker">' + esc(kicker) + '</p><h2>' + esc(title) + '</h2><p class="lead">' + body + "</p></header>";
+    }
+    function guide(lines) {
+      var html = '<ol class="guide">';
+      for (var i = 0; i < lines.length; i++) html += "<li>" + esc(lines[i]) + "</li>";
+      return html + "</ol>";
+    }
+
+    function pageStart() {
+      var steps = [
+        ["cut", "01", "自己切开地址", "一串字里有机器、门和文件。你来圈，不事先替你切开。"],
+        ["trip", "02", "看八个字母走一趟", "从下载器到 TCP，转到本机，再由门后的程序交出来。"],
+        ["disk", "03", "改一处，看磁盘", "写成、写错格子、把说明写进去，或者到了却不写。"],
+        ["time", "04", "看要等多久", "拖大小和速率。再看千字节和千比特差多少。"]
+      ];
+      var html = '<div class="stack-lg"><header><p class="kicker">第一堂课</p><h2>先看见数据怎么过来</h2><p class="lead">不背名词。服务器上有一份只有八个字母的文件：ABCDEFGH。你要把它要来，看它经过谁，再看它有没有真的变成磁盘上的文件。</p></header><div class="stack">';
+      var count = 0;
+      for (var i = 0; i < steps.length; i++) {
+        var done = state.progress[steps[i][0]];
+        if (done) count++;
+        html += '<button class="go" data-act="tab" data-v="' + steps[i][0] + '"><span class="num">' + steps[i][1] + '</span><span><strong>' + steps[i][2] + '</strong><span class="muted small" style="display:block;margin-top:4px">' + steps[i][3] + '</span><span class="num" style="display:block;margin-top:12px">' + (done ? "做过了" : "开始") + "</span></span></button>";
+      }
+      html += "</div>";
+      if (count === 4) html += '<p class="banner">四步都走过了。地址能自己切，也看见了：字按顺序到了，文件仍可能是错的，或者根本没写上。</p>';
+      html += '<button class="linkish" data-act="reset">清空本机进度</button></div>';
+      return html;
+    }
+
+    function pageCut() {
+      var c = state.cut;
+      if (c.done) {
+        var done = lead("切开", "两条地址都切开了", "机器是哪一台，门是哪个程序，斜杠后面是哪一份文件。这三件事去的地方不一样。") + '<ul class="stack" style="list-style:none;padding:0">';
+        for (var i = 0; i < cuts.length; i++) {
+          var item = cuts[i];
+          var parts = [];
+          for (var j = 0; j < item.targets.length; j++) {
+            var part = item.targets[j];
+            parts.push(part.name + " " + item.raw.slice(part.start, part.end));
+          }
+          done += '<li class="card" style="padding:16px"><p class="mono" style="margin:0;word-break:break-all">' + esc(item.raw) + '</p><p class="muted small">' + esc(parts.join(" · ")) + "</p></li>";
+        }
+        return done + "</ul>";
+      }
+      var ch = cuts[c.n];
+      var html = '<div class="stack-lg">' + lead("切开 · " + pad(c.n + 1) + " / " + pad(cuts.length), "自己圈出每一段", "先点这段的第一个字，再点最后一个字。然后告诉我它是什么。冒号和 :// 只是隔开，不要圈进去。");
+      html += guide(c.n === 0 ? [
+        "点字母 h，再点字母 p，然后点「方式」。圈住的是 http。",
+        "点 127 开头的 1，再点 0.1 里的那个 1，然后点「哪台机器」。不要把 :// 和冒号圈进去。",
+        "点数字 8，再点数字 5，然后点「哪扇门」。圈住的是 8765。",
+        "点斜杠 /，再点最后一个 l，然后点「哪份文件」。圈住的是 /model。",
+        "下面问「这台机器指的是谁」，选第一句：就是正在用的这台电脑。再点「下一条地址」。"
+      ] : [
+        "点 h，再点 p，然后点「方式」。",
+        "点 10 开头的 1，再点最后的 8，然后点「哪台机器」。圈住的是 10.0.0.8。",
+        "这条地址没有写出数字门牌。先不要找「哪扇门」。",
+        "点文件开头的 /，再点最后一个 n，然后点「哪份文件」。整段是 /files/a.bin。",
+        "问题选「80。方式是 http，没写门就用 80」。再点「两条都切开了」。"
+      ]);
+      html += '<p class="mono muted" style="word-break:break-all">' + esc(ch.raw) + '</p><div class="chars">';
+      for (var i = 0; i < ch.raw.length; i++) {
+        var owned = false;
+        for (var t = 0; t < ch.targets.length; t++) {
+          if (c.locked[ch.targets[t].role] && i >= ch.targets[t].start && i < ch.targets[t].end) owned = true;
+        }
+        var inRange = c.range && i >= c.range.start && i < c.range.end;
+        var cls = "ch";
+        if (inRange || c.anchor === i) cls += " on";
+        else if (owned) cls += " own";
+        if (ch.glue.indexOf(i) >= 0 && !inRange && c.anchor !== i) cls += " glue";
+        html += '<button class="' + cls + '" data-act="char" data-i="' + i + '">' + esc(ch.raw.charAt(i)) + "</button>";
+      }
+      html += "</div>";
+      if (!c.asking) {
+        var selected = c.range ? ch.raw.slice(c.range.start, c.range.end) : "";
+        var status = c.anchor !== null ? "再点这一段的最后一个字" : selected ? "圈住了 " + selected : "还没有圈";
+        html += '<p class="mono" style="min-height:24px">' + esc(status) + '</p><div class="roles">';
+        for (var r = 0; r < roles.length; r++) {
+          var role = roles[r];
+          var on = !!c.locked[role.id];
+          html += '<button class="role' + (on ? " on" : "") + '" data-act="role" data-v="' + role.id + '"' + (!c.range || on ? " disabled" : "") + ">" + (on ? role.name + " · 已圈" : role.name) + "</button>";
+        }
+        html += '</div><p class="muted small" style="min-height:44px">' + esc(c.hint || "圈错了会告诉你往哪看，不会直接替你圈。") + "</p>";
+      } else {
+        var chosen = null;
+        html += '<div class="card" style="padding:16px"><h3>' + esc(ch.follow.prompt) + '</h3><div class="stack" style="margin-top:12px">';
+        for (var o = 0; o < ch.follow.options.length; o++) {
+          var opt = ch.follow.options[o];
+          if (c.picked === opt.id) chosen = opt;
+          var ocls = "opt";
+          if (c.solved && opt.ok) ocls += " on";
+          else if (c.picked === opt.id && !opt.ok) ocls += " bad";
+          html += '<button class="' + ocls + '" data-act="opt" data-v="' + opt.id + '"' + (c.solved ? " disabled" : "") + ">" + esc(opt.text) + "</button>";
+        }
+        html += "</div>";
+        if (chosen) html += '<p class="muted small">' + esc(chosen.why) + "</p>";
+        if (c.solved) html += '<button class="primary fit" data-act="cut-next" style="margin-top:12px">' + (c.n + 1 === cuts.length ? "两条都切开了" : "下一条地址") + "</button>";
+        html += "</div>";
+      }
+      return html + "</div>";
+    }
+
+    function pageTrip() {
+      var cur = tripSteps[state.trip.step];
+      var html = '<div class="stack-lg">' + lead("传送", "八个字母走一趟", "服务器上的文件就是 ABCDEFGH。按下一步，看这八个字经过谁、在哪一步才变成磁盘上的文件。");
+      html += guide([
+        "点「下一步」。这一步是下载器：纸条上写下机器、门、文件。上下两排格子都还空着。",
+        "再点。TCP 只负责把字按顺序送到，不负责写成文件。",
+        "再点。127.0.0.1 就是这台电脑自己，字不出门。",
+        "再点。内存里出现 ABCDEFGH，磁盘那一排仍是空的。",
+        "再点。对方说 200，整份都在。字已经在内存里，磁盘还是空的。",
+        "再点。磁盘才变成 ABCDEFGH。然后点「这一趟看完了」。"
+      ]);
+      html += '<div class="stations">';
+      for (var i = 0; i < tripSteps.length; i++) {
+        html += '<button class="station' + (i === state.trip.step ? " on" : "") + '" data-act="trip-go" data-i="' + i + '"><span class="num">' + pad(i + 1) + '</span><span style="display:block;margin-top:4px">' + tripSteps[i].station + "</span></button>";
+      }
+      html += '</div><article class="card" style="padding:16px"><p class="kicker">' + pad(state.trip.step + 1) + " / " + pad(tripSteps.length) + " · " + esc(cur.station) + "</p><h3 style=\"font-size:20px;margin-top:8px\">" + esc(cur.title) + '</h3><p class="muted small">' + esc(cur.body) + '</p><ul class="mono small" style="list-style:none;padding:12px;background:var(--bg);border:1px solid var(--line)">';
+      for (var l = 0; l < cur.lines.length; l++) html += "<li>" + esc(cur.lines[l]) + "</li>";
+      html += '</ul></article><div class="pair"><section><h3 class="small">内存里</h3>' + cells(cur.bytes || EMPTY, cur.bytes || "") + '</section><section><h3 class="small">磁盘上</h3>' + cells(cur.disk || EMPTY, cur.disk || "") + "</section></div>";
+      if (state.trip.done) html += '<p class="banner">这一趟看完了。字节先到内存，文件是下载器后来写的。下一节去改路径和写入位置。</p>';
+      else html += '<button class="primary fit" data-act="trip-next">' + (state.trip.step === tripSteps.length - 1 ? "这一趟看完了" : "下一步") + "</button>";
+      return html + "</div>";
+    }
+
+    function slip(title, rows) {
+      var html = '<section class="slip"><h3>' + esc(title) + '</h3><ul style="list-style:none;padding:0;margin:0">';
+      for (var i = 0; i < rows.length; i++) {
+        html += '<li><span class="muted small">' + esc(rows[i].label) + '</span><span class="mono small' + (rows[i].changed ? " changed" : "") + '" style="word-break:break-all">' + esc(rows[i].value) + "</span></li>";
+      }
+      return html + "</ul></section>";
+    }
+    function choice(label, value, options, act) {
+      var html = "<fieldset><legend>" + esc(label) + '</legend><div class="three" style="margin-top:8px">';
+      for (var i = 0; i < options.length; i++) {
+        var on = String(value) === String(options[i].id);
+        html += '<button class="' + (on ? "on" : "") + '" data-act="' + act + '" data-v="' + esc(options[i].id) + '" aria-pressed="' + on + '">' + esc(options[i].label) + "</button>";
+      }
+      return html + "</div></fieldset>";
+    }
+    function pageDisk() {
+      var d = state.disk;
+      var html = '<div class="stack-lg">' + lead("落盘", "改一处，看磁盘", "文件始终是 ABCDEFGH，放在 /model。你改要哪一份、要前头还是后头、到了写不写。送一次，看格子。格子就是磁盘，电脑文件夹里不会多出文件。");
+      html += guide([
+        "点「整份要来并写上」。看最右边：八格变成 ABCDEFGH。「整份写进磁盘」变成见过。",
+        "点「要一份没有的，还是写上」。格子变成 NO-FILE!。这不是那份文件，却被写进去了。",
+        "点「只要后一半，从第 0 格写」。格子变成 EFGH····。字是对的，写的位置错了。",
+        "点「后一半到了，但不写」。写入后仍是 ABCD····。字到了内存，磁盘没动。",
+        "四个都变成「见过」再离开。也可以自己改上面三组选项，再点「送一次」，对照格子。"
+      ]);
+      html += '<div class="two">';
+      var finished = true;
+      for (var i = 0; i < diskGoals.length; i++) {
+        var seen = !!d.seen[diskGoals[i].id];
+        if (!seen) finished = false;
+        html += '<div class="goal" style="padding:8px 12px;font-size:14px;' + (seen ? "border-color:var(--accent);background:var(--soft)" : "color:var(--muted)") + '">' + (seen ? "见过 · " : "还没见 · ") + diskGoals[i].label + "</div>";
+      }
+      html += '</div><div class="choice">';
+      html += choice("要哪一份", d.path, [{ id: "/model", label: "/model  有这份" }, { id: "/other", label: "/other  没有" }], "path");
+      html += choice("这次要哪些", d.start, [{ id: "0", label: "整份，从第 0 格" }, { id: "4", label: "后一半，从第 4 格" }], "start");
+      html += choice("字节到了以后", d.write, [{ id: "follow", label: "按对方说的位置写" }, { id: "zero", label: "一律从第 0 格盖" }, { id: "skip", label: "不写，只留在内存" }], "write");
+      html += '<button class="primary fit" data-act="send">送一次</button></div><div class="presets">';
+      for (var p = 0; p < diskPresets.length; p++) html += '<button class="preset" data-act="preset" data-i="' + p + '">' + diskPresets[p].name + "</button>";
+      html += "</div>";
+      if (d.result) {
+        var r = d.result;
+        html += '<p class="banner"><strong>' + esc(r.title) + "。</strong> " + esc(r.explain) + '</p><div class="pair">' + slip("你发出去的", r.request) + slip("对面送回来的", r.reply) + '</div><div class="three"><section><h3 class="small muted">这次送来</h3>' + cells(r.arrived, "") + '</section><section><h3 class="small muted">写入前的磁盘</h3>' + cells(r.diskBefore, "") + '</section><section><h3 class="small muted">写入后的磁盘</h3>' + cells(r.diskAfter, FILE) + "</section></div>";
+      } else html += '<p class="muted small">还没送。四个「还没见」都变成「见过」，这一节才算你动手走过。</p>';
+      if (finished && d.result) html += '<p class="small">四种结果都见过了。可靠送达，仍然可能是说明文字、写错格子，或者根本没写。</p>';
+      return html + "</div>";
+    }
+
+    function pageTime() {
+      var t = state.time;
+      var seconds = secondsFor(t.size, t.rate, t.unit);
+      var shown = seconds >= 10 ? Math.round(seconds) : Math.round(seconds * 10) / 10;
+      var html = '<div class="stack-lg" id="time">' + lead("多久", "慢，是因为大，还是因为慢", "时间 = 文件有多大 ÷ 每秒能过多少。拖一下两边，再把单位从 KiB/s 改成 Kb/s。");
+      html += guide([
+        "拖「文件大小」。文件更大，「约 xx 秒」就更大。",
+        "拖「每秒通过」。每秒更少，等待就更久。下面两根同样长的条：一份文件变慢，和文件变大，可以等到一样久。",
+        "点「Kb/s 千比特每秒」。数字仍是 256，时间大约变成 8 倍。b 是比特，B 是字节。",
+        "按钮变成「单位的差别看到了」，点它。"
+      ]);
+      html += '<div class="choice"><label class="small">文件大小<span class="between"><span></span><span class="mono muted" id="size-label">' + t.size + ' MiB</span></span><input id="size" type="range" min="1" max="64" value="' + t.size + '" data-act="size"></label>';
+      html += '<label class="small">每秒通过<span class="between"><span></span><span class="mono muted" id="rate-label">' + t.rate + " " + t.unit + '</span></span><input id="rate" type="range" min="32" max="1024" step="32" value="' + t.rate + '" data-act="rate"></label>';
+      html += '<div class="two"><button data-act="unit" data-v="KiB/s" class="' + (t.unit === "KiB/s" ? "on" : "") + '">KiB/s  千字节每秒</button><button data-act="unit" data-v="Kb/s" class="' + (t.unit === "Kb/s" ? "on" : "") + '">Kb/s  千比特每秒</button></div>';
+      html += '<p class="big" id="seconds">约 ' + shown + ' 秒</p><p class="muted small" id="formula">' + (t.unit === "KiB/s"
+        ? t.size + " MiB = " + t.size + " × 1024 KiB。再除以 " + t.rate + " KiB/s。这里的 B 已经是字节，不用再除 8。"
+        : t.rate + " Kb/s 的 b 是比特。先 × 1000，再 ÷ 8，才是每秒多少字节。和同样数字的 KiB/s 相比，大约慢 8 倍。") + "</p></div>";
+      html += '<section class="stack"><h3 class="small">两种改法，可以等到一样久</h3>';
+      for (var i = 0; i < bars.length; i++) {
+        html += '<div><div class="between small"><span class="mono">' + bars[i].label + '</span><span class="muted">' + bars[i].seconds + ' 秒</span></div><div class="bar"><span style="width:' + bars[i].width + '%"></span></div><p class="muted" style="font-size:12px;margin:4px 0 0">' + bars[i].note + "</p></div>";
+      }
+      html += "</section>";
+      if (t.done) html += '<p class="banner">慢不是某一层坏了。文件更大，或每秒更少，时间就更长。比特和字节再差一截。</p>';
+      else html += '<button class="primary fit" data-act="time-done"' + (t.sawBits ? "" : " disabled") + ">" + (t.sawBits ? "单位的差别看到了" : "先改成 Kb/s 看一眼") + "</button>";
+      return html + "</div>";
+    }
+
+    function shell(body) {
+      var tabs = [["start", "开始"], ["cut", "切开"], ["trip", "传送"], ["disk", "落盘"], ["time", "多久"]];
+      var count = (state.progress.cut ? 1 : 0) + (state.progress.trip ? 1 : 0) + (state.progress.disk ? 1 : 0) + (state.progress.time ? 1 : 0);
+      var html = '<header class="top"><div class="wrap"><p class="kicker">C10 · 第一课</p><div class="row"><h1>拆包台</h1><p class="mono muted" style="font-size:12px">四步 ' + count + ' / 4</p></div><p class="lead">一份八个字母的文件，从地址走到磁盘。双击这个文件就能做，不用安装。</p></div></header><nav><div class="wrap">';
+      for (var i = 0; i < tabs.length; i++) {
+        var id = tabs[i][0];
+        var done = id !== "start" && state.progress[id];
+        html += '<button data-act="tab" data-v="' + id + '" class="' + (state.tab === id ? "on" : "") + '">' + tabs[i][1] + (done ? '<span class="dot"></span>' : "") + "</button>";
+      }
+      html += '</div></nav><main><div class="wrap">' + body + '</div></main><footer><div class="wrap">给还没学过网络的第一堂课。ABCDEFGH 画在页面的格子里，不是电脑里的真实文件。</div></footer>';
+      return html;
+    }
+    function render(keepScroll) {
+      var y = keepScroll ? window.scrollY : 0;
+      document.getElementById("app").innerHTML = shell(
+        state.tab === "cut" ? pageCut() : state.tab === "trip" ? pageTrip() : state.tab === "disk" ? pageDisk() : state.tab === "time" ? pageTime() : pageStart()
+      );
+      window.scrollTo(0, y);
+    }
+    function paintTime() {
+      var t = state.time;
+      var seconds = secondsFor(t.size, t.rate, t.unit);
+      var shown = seconds >= 10 ? Math.round(seconds) : Math.round(seconds * 10) / 10;
+      var sizeLabel = document.getElementById("size-label");
+      var rateLabel = document.getElementById("rate-label");
+      var secondsEl = document.getElementById("seconds");
+      var formula = document.getElementById("formula");
+      if (!sizeLabel) return;
+      sizeLabel.textContent = t.size + " MiB";
+      rateLabel.textContent = t.rate + " " + t.unit;
+      secondsEl.textContent = "约 " + shown + " 秒";
+      formula.textContent = t.unit === "KiB/s"
+        ? t.size + " MiB = " + t.size + " × 1024 KiB。再除以 " + t.rate + " KiB/s。这里的 B 已经是字节，不用再除 8。"
+        : t.rate + " Kb/s 的 b 是比特。先 × 1000，再 ÷ 8，才是每秒多少字节。和同样数字的 KiB/s 相比，大约慢 8 倍。";
+    }
+    function sendDisk(next) {
+      var d = state.disk;
+      if (next) { d.path = next.path; d.start = next.start; d.write = next.write; }
+      var outcome = runDownload(d.path, d.start, d.write);
+      d.result = outcome;
+      if (outcome.verdict !== "withheld") d.seen[outcome.verdict] = true;
+      var all = true;
+      for (var i = 0; i < diskGoals.length; i++) if (!d.seen[diskGoals[i].id]) all = false;
+      if (all) mark("disk");
+      render(true);
+    }
+
+    document.body.addEventListener("click", function (event) {
+      var el = event.target.closest("[data-act]");
+      if (!el || el.disabled) return;
+      var act = el.getAttribute("data-act");
+      if (act === "tab") { state.tab = el.getAttribute("data-v"); render(false); return; }
+      if (act === "reset") { localStorage.removeItem(KEY); state = fresh(); render(false); return; }
+      if (act === "char") {
+        var c = state.cut;
+        if (c.asking || c.done) return;
+        var index = Number(el.getAttribute("data-i"));
+        if (c.anchor === null) { c.anchor = index; c.range = null; c.hint = ""; }
+        else {
+          var start = Math.min(c.anchor, index);
+          var end = Math.max(c.anchor, index) + 1;
+          c.anchor = null;
+          c.range = { start: start, end: end };
+          c.hint = "";
+        }
+        render(true);
+        return;
+      }
+      if (act === "role") {
+        var c = state.cut;
+        var ch = cuts[c.n];
+        if (!c.range) return;
+        var role = el.getAttribute("data-v");
+        var target = null;
+        for (var i = 0; i < ch.targets.length; i++) if (ch.targets[i].role === role) target = ch.targets[i];
+        if (target && target.start === c.range.start && target.end === c.range.end) {
+          c.locked[role] = true;
+          c.hint = "";
+          c.range = null;
+          var ready = true;
+          for (var j = 0; j < ch.targets.length; j++) if (!c.locked[ch.targets[j].role]) ready = false;
+          if (ready) c.asking = true;
+        } else c.hint = cutHint(ch, c.range.start, c.range.end, role);
+        render(true);
+        return;
+      }
+      if (act === "opt") {
+        var c = state.cut;
+        var ch = cuts[c.n];
+        var id = el.getAttribute("data-v");
+        c.picked = id;
+        for (var i = 0; i < ch.follow.options.length; i++) if (ch.follow.options[i].id === id && ch.follow.options[i].ok) c.solved = true;
+        render(true);
+        return;
+      }
+      if (act === "cut-next") {
+        var c = state.cut;
+        if (c.n + 1 >= cuts.length) { c.done = true; mark("cut"); }
+        else { state.cut = freshCut(); state.cut.n = c.n + 1; }
+        render(true);
+        return;
+      }
+      if (act === "trip-go") { state.trip.step = Number(el.getAttribute("data-i")); render(true); return; }
+      if (act === "trip-next") {
+        if (state.trip.step === tripSteps.length - 1) { state.trip.done = true; mark("trip"); }
+        else state.trip.step += 1;
+        render(true);
+        return;
+      }
+      if (act === "path") { state.disk.path = el.getAttribute("data-v"); render(true); return; }
+      if (act === "start") { state.disk.start = Number(el.getAttribute("data-v")); render(true); return; }
+      if (act === "write") { state.disk.write = el.getAttribute("data-v"); render(true); return; }
+      if (act === "send") { sendDisk(null); return; }
+      if (act === "preset") { sendDisk(diskPresets[Number(el.getAttribute("data-i"))]); return; }
+      if (act === "unit") {
+        state.time.unit = el.getAttribute("data-v");
+        if (state.time.unit === "Kb/s") state.time.sawBits = true;
+        render(true);
+        return;
+      }
+      if (act === "time-done") { state.time.done = true; mark("time"); render(true); }
+    });
+    document.body.addEventListener("input", function (event) {
+      var el = event.target;
+      if (!el || !el.getAttribute) return;
+      var act = el.getAttribute("data-act");
+      if (act === "size") state.time.size = Number(el.value);
+      else if (act === "rate") state.time.rate = Number(el.value);
+      else return;
+      paintTime();
+    });
+
+    render(false);
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+学生进入03_学生代码/code；所有终端保持同一目录、同一Python。若命令为python3，全程一致替换。
+终端A：
+python preflight.py
+python lab_server.py
+保持服务运行。终端B：
+python -m unittest -v test_public
+补完policy.py后：
+python observe_network.py
+初始骨架NotImplementedError为预期未完成。示例localhost只做本机查询；127.0.0.1指各自电脑。

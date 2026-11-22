@@ -1,0 +1,24 @@
+学生进入03_学生代码/code，教师预跑进入01_教师PPT/教师参考代码。所有终端同目录、同解释器；若为python3，全程一致替换。
+终端A：
+python preflight.py
+python lab_server.py
+保持服务运行。终端B：
+python -m unittest -v test_public
+初始骨架报NotImplementedError是预期未做；补完再判断通过。
+
+必做暂停—恢复：
+python model_pull.py --url http://127.0.0.1:8765/model --out downloads/resume.bin --size 1048576 --sha256 fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 --stop-after 400000
+python model_pull.py --url http://127.0.0.1:8765/model --out downloads/resume.bin --size 1048576 --sha256 fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83
+python verify_result.py downloads/resume.bin
+
+任选故障卡A（新cover.bin）：
+python model_pull.py --url http://127.0.0.1:8765/model --out downloads/cover.bin --size 1048576 --sha256 fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 --stop-after 400000
+python model_pull.py --url http://127.0.0.1:8765/no-range --out downloads/cover.bin --size 1048576 --sha256 fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83
+python verify_result.py downloads/cover.bin
+
+或故障卡B（新mirror.bin）：
+python model_pull.py --url http://127.0.0.1:8765/model --out downloads/mirror.bin --size 1048576 --sha256 fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83 --stop-after 400000
+python model_pull.py --url http://127.0.0.1:8765/fail --url http://127.0.0.1:8765/mirror --out downloads/mirror.bin --size 1048576 --sha256 fbbab289f7f94b25736c58be46a994c441fd02552cc6022352e3d86d2fab7c83
+python verify_result.py downloads/mirror.bin
+
+可选：python hash_demo.py
