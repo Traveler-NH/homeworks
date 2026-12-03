@@ -1,0 +1,2 @@
+{"ts": "2026-12-03T09:34:21", "path": "/predict", "status": 200, "latency_ms": 8.3, "output": "setosa"}
+{"ts": "2026-12-03T09:35:20", "path": "/predict", "status": 200, "latency_ms": 8.3, "output": "setosa"}
