@@ -6,9 +6,8 @@
 - 上游：Ollama qwen2.5:0.5b
 
 ## 启动⽅式
-1. 启动上游（⼆选⼀）：
-   - Ollama：确认 `ollama list` 中有 `qwen2.5:0.5b`
-   - 或：`python mock_llm.py`
+1. 启动上游：
+   - Ollama：已确认 `ollama list` 中有 `qwen2.5:0.5b`
 2. 启动⽹关：
    - `python -m uvicorn gateway:app --host 127.0.0.1 --port 8000`
 
